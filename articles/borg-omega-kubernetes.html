@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A five-minute guide to the ideas Google learned from Borg, Omega, and Kubernetes.">
+  <title>Borg, Omega, and Kubernetes — Fieldnotes</title>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to article</a>
+  <header class="site-header"><a class="wordmark" href="../" aria-label="Fieldnotes home">fieldnotes<span>.</span></a><nav aria-label="Main navigation"><a href="../#articles" aria-current="page">Articles</a><a href="../#about">About</a></nav></header>
+  <main class="article-main" id="main">
+    <a class="back-link" href="../#articles">← All articles</a>
+    <header class="article-header">
+      <p class="eyebrow">Systems engineering · Reading note 001</p>
+      <h1>Borg, Omega, and Kubernetes: the ideas behind the orchestration revolution</h1>
+      <p class="dek">Kubernetes did not appear from nowhere. It is the product of a decade of hard-won lessons about scheduling, APIs, and how to keep distributed systems healthy.</p>
+      <div class="byline"><span>5 MIN READ</span><span>BASED ON A 2016 ACM QUEUE PAPER</span></div>
+    </header>
+    <article class="article-body">
+      <p>When we talk about Kubernetes, we often focus on Pods, Deployments, and YAML. But the more interesting story is <em>why</em> those ideas exist. In 2016, five Google engineers—Brendan Burns, Brian Grant, David Oppenheimer, Eric Brewer, and John Wilkes—looked back at three generations of container management: Borg, Omega, and Kubernetes.</p>
+      <p>Their paper is a rare look at how production experience shapes infrastructure design. The short version: each system exposed a different lesson, and Kubernetes combined the strongest of them into a platform designed for a wider world.</p>
+      <div class="takeaway"><p><strong>The central idea:</strong> container orchestration is not just about placing workloads on machines. It is about giving applications a stable interface, then using small, independent controllers to keep reality aligned with intent.</p></div>
+
+      <h2>One decade, three generations</h2>
+      <ol class="timeline" aria-label="Timeline of Google's container-management systems">
+        <li><strong>Borg</strong><span>Google’s internal cluster manager. Unified long-running services and batch jobs, improving machine utilisation.</span></li>
+        <li><strong>Omega</strong><span>A redesign of the control plane around shared state and more independent components.</span></li>
+        <li><strong>Kubernetes</strong><span>An open-source system built for developers and a broader ecosystem, with a consistent public API.</span></li>
+      </ol>
+      <p>This is not a simple replacement chain. Borg remained important inside Google. Omega explored a cleaner architecture, and some of its ideas later flowed back into Borg. Kubernetes took lessons from both, but had a different audience: developers building distributed applications beyond Google.</p>
+
+      <h2>What each system taught us</h2>
+      <h3>1. Borg: think in applications, not machines</h3>
+      <p>Borg brought long-running services and batch workloads onto shared machines. Containers provided isolation, so spare capacity reserved for service traffic could be used by batch jobs when available.</p>
+      <p>The bigger insight was an abstraction shift. If the platform manages an application container rather than a particular server, teams can deploy, monitor, and move applications without tying their identity to a machine. Logs, metrics, health checks, and load balancing can follow the application as it moves.</p>
+      <h3>2. Omega: separate the control plane</h3>
+      <p>As Borg grew, its surrounding tools became a patchwork of different APIs and conventions. Omega explored a more consistent design: multiple control-plane components could work against shared, persistent cluster state, using optimistic concurrency control to handle conflicting updates.</p>
+      <p>That separation made components less dependent on one giant master. It also showed that independent schedulers and controllers could coordinate through shared state rather than one component owning every decision.</p>
+      <h3>3. Kubernetes: make the API the contract</h3>
+      <p>Kubernetes carried forward the idea of independent components, but put a domain-specific API server between those components and the persistent store. The API server validates objects, applies defaults, handles versions, and enforces shared rules.</p>
+      <p>Every Kubernetes object follows a familiar shape: <strong>metadata</strong> identifies and groups it, <strong>spec</strong> describes the desired state, and <strong>status</strong> reports the observed state. That consistency makes it easier for people, controllers, and external tools to work with the platform.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 720 270" role="img" aria-labelledby="api-title api-desc">
+          <title id="api-title">How Kubernetes separates users, the API, storage, and controllers</title>
+          <desc id="api-desc">Users and automation send desired state to the API server. The API server validates and stores objects. Independent controllers observe changes and act on the cluster to move actual state toward desired state.</desc>
+          <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#236b4b" stroke-width="1.4"/></marker></defs>
+          <rect x="12" y="24" width="145" height="66" rx="5" fill="#fff" stroke="#9db3a2"/><text x="84" y="51" text-anchor="middle" font-size="14" fill="#17251f" font-weight="600">Users &amp;</text><text x="84" y="70" text-anchor="middle" font-size="14" fill="#17251f">automation</text>
+          <rect x="205" y="24" width="145" height="66" rx="5" fill="#236b4b"/><text x="277" y="51" text-anchor="middle" font-size="14" fill="#fff" font-weight="600">API server</text><text x="277" y="70" text-anchor="middle" font-size="12" fill="#fff">validate · version</text>
+          <rect x="398" y="24" width="145" height="66" rx="5" fill="#fff" stroke="#9db3a2"/><text x="470" y="51" text-anchor="middle" font-size="14" fill="#17251f" font-weight="600">Persistent</text><text x="470" y="70" text-anchor="middle" font-size="14" fill="#17251f">cluster state</text>
+          <path d="M157 57 H198 M350 57 H391" stroke="#236b4b" stroke-width="2" marker-end="url(#arrow)"/>
+          <rect x="205" y="174" width="145" height="66" rx="5" fill="#fff" stroke="#9db3a2"/><text x="277" y="201" text-anchor="middle" font-size="14" fill="#17251f" font-weight="600">Controllers</text><text x="277" y="220" text-anchor="middle" font-size="12" fill="#17251f">observe &amp; reconcile</text>
+          <rect x="398" y="174" width="145" height="66" rx="5" fill="#e2ede3" stroke="#9db3a2"/><text x="470" y="201" text-anchor="middle" font-size="14" fill="#17251f" font-weight="600">Cluster</text><text x="470" y="220" text-anchor="middle" font-size="14" fill="#17251f">workloads</text>
+          <path d="M470 90 V130 H277 V167" fill="none" stroke="#236b4b" stroke-width="2" marker-end="url(#arrow)"/>
+          <path d="M350 207 H391" stroke="#236b4b" stroke-width="2" marker-end="url(#arrow)"/>
+          <path d="M470 174 V145 H277 V97" fill="none" stroke="#8b9a8f" stroke-dasharray="5 5" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="362" y="137" text-anchor="middle" font-size="11" fill="#65736c">observe state</text>
+          <text x="362" y="258" text-anchor="middle" font-size="11" fill="#65736c">Controllers keep working until actual state matches desired state.</text>
+        </svg>
+        <figcaption>Conceptual view of the Kubernetes control loop, simplified from the paper. The API is the shared contract; controllers independently work toward the desired state.</figcaption>
+      </figure>
+
+      <h2>The design pattern that still matters: reconciliation</h2>
+      <p>A controller repeatedly compares what should exist with what it can observe. If you ask for five replicas and only four are healthy, the controller works to create another. If it restarts, it can inspect the current state and continue; it does not need to remember every action it previously attempted.</p>
+      <p>This is called a <strong>reconciliation loop</strong>. Instead of one central orchestrator scripting every step, Kubernetes combines small controllers that each own a focused responsibility. The result is more resilient to interruptions and easier to extend.</p>
+
+      <h2>Three lessons for platform engineers</h2>
+      <ul>
+        <li><strong>Give workloads their own identity.</strong> Kubernetes assigns an IP to each Pod, avoiding the dynamic host-port model that made service networking harder in Borg.</li>
+        <li><strong>Use labels, not rigid numbering.</strong> Labels and selectors let teams group workloads by role, environment, or purpose. A workload can belong to several overlapping groups.</li>
+        <li><strong>Keep APIs between users and raw state.</strong> A stable API can validate changes and enforce policy while allowing internal components to evolve independently.</li>
+      </ul>
+      <p>The paper also warns against overloading configuration with logic. Keep configuration as data, and use a real programming language when computation is needed. It flags dependency management as a hard problem: applications need more than containers—they need a reliable way to declare and connect to the services they depend on.</p>
+
+      <div class="takeaway"><p><strong>Takeaway:</strong> Kubernetes is not simply a better scheduler. It is an API-driven system built from feedback loops and composable controllers. Its design reflects lessons learned from operating infrastructure at scale—not a desire to make YAML more interesting.</p></div>
+
+      <p class="source-note">This article is an original, condensed explanation—not a reproduction of the paper. It is based on Brendan Burns, Brian Grant, David Oppenheimer, Eric Brewer, and John Wilkes, “Borg, Omega, and Kubernetes: Lessons Learned from Three Container-Management Systems over a Decade,” <em>ACM Queue</em>, 14(1), 70–93 (2016). <a href="https://doi.org/10.1145/2898442.2898444">Read the original paper at ACM Queue (DOI 10.1145/2898442.2898444)</a>. A freely accessible copy was consulted for this summary.</p>
+    </article>
+    <footer class="article-footer"><a href="../#articles">← Back to all articles</a></footer>
+  </main>
+  <footer class="site-footer"><span>Fieldnotes · A personal reading journal</span><a href="https://github.com/channyein87/articles">View the source on GitHub</a></footer>
+</body>
+</html>
